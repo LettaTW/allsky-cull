@@ -1,0 +1,9 @@
+.git
+.gitignore
+README.md
+install.sh
+work/
+*.csv
+*.log
+**/__pycache__/
+*.pyc
