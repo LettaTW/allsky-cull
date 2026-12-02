@@ -3,6 +3,11 @@
 # 保持精簡（不含 matplotlib）；邊界樣本審查在 home-server 另做。
 FROM python:3.12-slim
 
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="allsky-cull" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.source="https://github.com/LettaTW/allsky-cull"
+
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 

@@ -70,10 +70,20 @@ sudo docker run --rm -v /mnt/AllSkyData:/data -v "$WORK":/work \
 - 刪除容器加 `--user 1000:1000`（= allskymom，資料擁有者）→ 刪得動、不留 root 檔。
 - `delete` 的安全檢查會擋掉「掃描後又被改動」的檔（大小漂移則跳過）。
 
-## 邊緣端 Pi（aarch64）
+## 邊緣端 Pi（aarch64）：`frame` 子指令
 
-見 `install.sh`（WIP）：git pull → 建/載 image → 設定 `camera_calib.csv` → 即時清。
-Pi 的 thr_black 用校正好的固定常數燒入。multi-arch image 以 `docker buildx` 建。
+邊緣端由 [allsky-edge](https://github.com/LettaTW/allsky-edge) 整合（安裝、排程、上傳前刪除都在那邊），
+本工具只負責判定：
+
+```
+cull frame <dng> [<dng> ...] --site <camera_id> --calib camera_calib.csv [--thumb-dir DIR]
+```
+
+- 每張輸出一行 JSON：`label`（KEEP / BLACK / WHITE / UNCALIBRATED / ERROR）、`rule_label`、
+  `std/p01/p99/mean`、`thr_black`，BLACK/WHITE 時另附 `thumb`（稽核用灰階 PNG 縮圖）。
+- **不刪任何檔**；刪不刪由呼叫端決定。`--site` 不在校正表 → `UNCALIBRATED`（呼叫端不得刪）。
+
+Image：`ghcr.io/lettatw/allsky-cull`（GitHub Actions 建 amd64 + arm64，`main` → `latest`、`v*` tag → 版號）。
 
 ## 開發/測試（home-server）
 

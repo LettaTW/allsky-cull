@@ -251,6 +251,43 @@ def cmd_delete(a):
     return 0
 
 
+# ---------- frame（edge 即時：逐張判定，輸出 JSON lines，不刪檔） ----------
+UNCALIBRATED = "UNCALIBRATED"
+
+
+def cmd_frame(a):
+    """逐張判定 -> stdout 每行一個 JSON。刪不刪由呼叫端（allsky-edge）決定。
+
+    - --site 在校正表內：label = KEEP/BLACK/WHITE，BLACK/WHITE 且給 --thumb-dir 時寫稽核縮圖。
+    - 不在校正表：label = UNCALIBRATED（呼叫端不得刪除）；rule_label 以預設門檻供參考。
+    - 讀檔失敗：label = ERROR（呼叫端不得刪除）。
+    """
+    import json
+    from .metrics import load_luma, metrics_from_luma
+    from .thumb import write_thumb
+
+    calib = load_calib(a.calib)
+    thr = calib.get(a.site)
+    for path in a.dng:
+        out = dict(dng=path, site=a.site, thr_black=thr)
+        try:
+            L, white = load_luma(path)
+            m = metrics_from_luma(L)
+            out.update({k: round(v, 2) for k, v in m.items()})
+            rule = classify(m, thr if thr is not None else DEFAULT_THR_BLACK)
+            out["rule_label"] = rule
+            out["label"] = rule if thr is not None else UNCALIBRATED
+            if a.thumb_dir and out["label"] in (BLACK, WHITE):
+                os.makedirs(a.thumb_dir, exist_ok=True)
+                base = os.path.splitext(os.path.basename(path))[0]
+                out["thumb"] = write_thumb(L, white, os.path.join(a.thumb_dir, base + "_thumb.png"))
+        except Exception as e:  # 讀不了的檔一律不刪
+            out["label"] = "ERROR"
+            out["error"] = f"{type(e).__name__}: {e}"
+        print(json.dumps(out, ensure_ascii=False), flush=True)
+    return 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="cull", description="AllSky 全黑/全白廢檔清洗")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -281,6 +318,13 @@ def build_parser():
     d.add_argument("--log", default=None, help="刪除紀錄 csv")
     d.add_argument("--apply", action="store_true", help="真的刪除；不加則僅試算")
     d.set_defaults(func=cmd_delete)
+
+    f = sub.add_parser("frame", help="edge 即時逐張判定 -> JSON lines（不刪）")
+    f.add_argument("dng", nargs="+")
+    f.add_argument("--site", required=True, help="相機/stream 名（對應校正表 site 欄）")
+    f.add_argument("--calib", default="config/camera_calib.csv")
+    f.add_argument("--thumb-dir", default=None, help="BLACK/WHITE 時寫稽核縮圖到此目錄")
+    f.set_defaults(func=cmd_frame)
     return p
 
 
