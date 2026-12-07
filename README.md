@@ -91,3 +91,7 @@ Image：`ghcr.io/lettatw/allsky-cull`（GitHub Actions 建 amd64 + arm64，`main
 ```bash
 .venv/bin/python -m cull.cli scan <root> --calib ... --out ...
 ```
+
+## License
+
+[MIT](LICENSE) © Communications and Intelligence for the Atmosphere (CIA) Lab, Department of Space Science and Engineering, National Central University, Taiwan.
