@@ -261,9 +261,10 @@ def cmd_frame(a):
     - --site 在校正表內：label = KEEP/BLACK/WHITE，BLACK/WHITE 且給 --thumb-dir 時寫稽核縮圖。
     - 不在校正表：label = UNCALIBRATED（呼叫端不得刪除）；rule_label 以預設門檻供參考。
     - 讀檔失敗：label = ERROR（呼叫端不得刪除）。
+    - std/p01/p99/mean 一律是 16-bit 尺度；raw_white_level／raw_black_level 為 DNG 原值，scale 為換算倍率。
     """
     import json
-    from .metrics import load_luma, metrics_from_luma
+    from .metrics import FULL_WHITE, load_frame, metrics_from_luma
     from .thumb import write_thumb
 
     calib = load_calib(a.calib)
@@ -271,9 +272,11 @@ def cmd_frame(a):
     for path in a.dng:
         out = dict(dng=path, site=a.site, thr_black=thr)
         try:
-            L, white = load_luma(path)
+            L, info = load_frame(path)
+            white = float(min(FULL_WHITE, info["raw_white_level"] * info["scale"]))
             m = metrics_from_luma(L)
-            out.update({k: round(v, 2) for k, v in m.items()})
+            out.update({k: round(v, 2) for k, v in m.items()})   # 16-bit 尺度
+            out.update(info)                                      # raw_white_level, raw_black_level, scale
             rule = classify(m, thr if thr is not None else DEFAULT_THR_BLACK)
             out["rule_label"] = rule
             out["label"] = rule if thr is not None else UNCALIBRATED

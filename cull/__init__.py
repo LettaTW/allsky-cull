@@ -6,5 +6,6 @@
   BLACK : std < thr_black 且 p99 < 6000     無結構 且 很暗
   其餘  : KEEP
 thr_black 為每相機讀取雜訊 × 1.6（每相機校正一次）。
+所有數值都是 16-bit 尺度；12-bit DNG（WhiteLevel 4095）讀取時先乘 16（見 metrics.py）。
 """
-__version__ = "0.1.0"
+__version__ = "0.2.1"

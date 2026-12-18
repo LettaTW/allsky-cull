@@ -17,6 +17,10 @@ BLACK : std < thr_black 且 p99 < 6000    無結構 且 很暗             → �
 其餘  : KEEP
 ```
 
+- 所有數值都是 **16-bit 尺度**（BlackLevel 4096、WhiteLevel 65535）。0.2.1 起，12-bit DNG（256／4095，
+  部分 rpicam/libcamera 版本會這樣寫）讀取時先乘 16，門檻與校正表因此通用；`frame` 另外輸出
+  `raw_white_level`、`raw_black_level`（DNG 原值）與 `scale`。16-bit 檔的結果與 0.2.0 相同。
+  實檔驗證：`python -m tests.check_scale <dng>...`（需 rawpy、numpy）。
 - `thr_black` **每相機校正一次** = 該相機讀取雜訊 × 1.6（非通用硬值、非每日自適應）。
 - 短曝(S,_2000)夜間死黑、長曝(L,_8004)白天死白，兩者互補 → 約一半影像為結構性廢檔。
 - 原則：**盡量保留、寧可少刪**；1.6 係數安全落在「死黑叢集」與「最暗該留 frame」之間。
@@ -80,10 +84,12 @@ cull frame <dng> [<dng> ...] --site <camera_id> --calib camera_calib.csv [--thum
 ```
 
 - 每張輸出一行 JSON：`label`（KEEP / BLACK / WHITE / UNCALIBRATED / ERROR）、`rule_label`、
-  `std/p01/p99/mean`、`thr_black`，BLACK/WHITE 時另附 `thumb`（稽核用灰階 PNG 縮圖）。
+  `std/p01/p99/mean`（16-bit 尺度）、`thr_black`、`raw_white_level`、`raw_black_level`、`scale`，
+  BLACK/WHITE 時另附 `thumb`（稽核用灰階 PNG 縮圖）。
 - **不刪任何檔**；刪不刪由呼叫端決定。`--site` 不在校正表 → `UNCALIBRATED`（呼叫端不得刪）。
 
-Image：`ghcr.io/lettatw/allsky-cull`（GitHub Actions 建 amd64 + arm64，`main` → `latest`、`v*` tag → 版號）。
+Image：`ghcr.io/lettatw/allsky-cull`（GitHub Actions 建 amd64 + arm64，`main` → `latest`、`v*` tag → 版號；
+映像的 version 標籤一律是 `cull/__init__.py` 版本 + commit，例如 `0.2.1+abc1234`，allsky-edge 會記進 site.yaml）。
 
 ## 開發/測試（home-server）
 

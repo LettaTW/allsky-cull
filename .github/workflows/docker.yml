@@ -29,11 +29,17 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=raw,value=latest,enable={{is_default_branch}}
+      # image version label = cull/__init__.py version + commit, also for `latest`
+      # (allsky-edge reports it in site.yaml software.cull_version)
+      - id: ver
+        run: echo "v=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' cull/__init__.py)+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: VERSION=${{ steps.meta.outputs.version }}
+          labels: |
+            ${{ steps.meta.outputs.labels }}
+            org.opencontainers.image.version=${{ steps.ver.outputs.v }}
+          build-args: VERSION=${{ steps.ver.outputs.v }}
